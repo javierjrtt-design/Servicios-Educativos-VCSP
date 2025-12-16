@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servicio Educativo 2026 - VCSP</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { DEFAULT: '#002855', light: '#1a3e66', dark: '#001a38' },
+                        green: { DEFAULT: '#0C6464', light: '#247373', dark: '#084545' },
+                        gold: '#BF9B30'
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body { font-family: 'Lato', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        h1, h2, h3, .serif { font-family: 'Playfair Display', serif; }
+        
+        .fade-in { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .chat-bubble { position: relative; max-width: 85%; padding: 12px 16px; border-radius: 15px; font-size: 14px; line-height: 1.5; margin-bottom: 12px; animation: popIn 0.3s ease-out; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .chat-user { background: #002855; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .chat-bot { background: #f8fafc; color: #1e293b; align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid #e2e8f0; }
+        .dark .chat-bot { background: #334155; color: #e2e8f0; border-color: #475569; }
+        
+        @keyframes popIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+
+        .timeline-line::before { content: ''; position: absolute; top: 0; bottom: 0; left: 1.25rem; width: 2px; background: #cbd5e1; z-index: 0; }
+        .dark .timeline-line::before { background: #475569; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; color: black !important; }
+            .shadow-lg, .shadow-xl { box-shadow: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-200 min-h-screen p-4 md:p-6 lg:p-10 flex flex-col items-center relative pb-32 transition-colors duration-300">
+
+    <!-- Modal Overlay -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 transition-all duration-300 opacity-0" onclick="closeModal(event)">
+        <div id="modal-content" class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto transform transition-all duration-300 scale-95 opacity-0" onclick="event.stopPropagation()">
+            <!-- Content injected via JS -->
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed top-6 right-6 bg-navy dark:bg-white text-white dark:text-navy px-6 py-3 rounded-full shadow-2xl transform translate-x-60 transition-all duration-500 z-[70] flex items-center gap-3 font-bold border border-white/10">
+        <i data-lucide="check-circle" class="w-5 h-5 text-green-400 dark:text-green-600"></i>
+        <span id="toast-msg">Acción realizada</span>
+    </div>
+
+    <!-- Floating Tools (Chat & Print) -->
+    <div id="floating-tools" class="fixed bottom-12 right-6 z-40 flex flex-col items-end gap-3 no-print">
+        
+        <!-- Chat Window -->
+        <div id="chat-window" class="hidden bg-white dark:bg-slate-800 w-80 h-96 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden mb-2 transform transition-all duration-300 origin-bottom-right">
+            <div class="bg-navy p-4 text-white flex justify-between items-center shadow-md z-10">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm"><i data-lucide="bot" class="w-5 h-5"></i></div>
+                    <div>
+                        <h4 class="font-bold text-sm">Asistente VCSP</h4>
+                        <span class="text-[10px] text-green-300 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span> En línea</span>
+                    </div>
+                </div>
+                <button onclick="toggleChat()" class="text-white/70 hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="chat-messages" class="flex-1 p-4 overflow-y-auto flex flex-col bg-slate-50 dark:bg-slate-900/50 scroll-smooth">
+                <div class="chat-bubble chat-bot">
+                    Hola 👋 Soy tu guía virtual del año escolar 2026. Pregúntame sobre horarios, uniformes o pagos.
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button onclick="sendQuickMsg('Horarios')" class="text-xs bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 px-2 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors shadow-sm">⏰ Horarios</button>
+                        <button onclick="sendQuickMsg('Uniformes')" class="text-xs bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 px-2 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors shadow-sm">👔 Ropa</button>
+                        <button onclick="sendQuickMsg('Pagos')" class="text-xs bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 px-2 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors shadow-sm">💰 Pensiones</button>
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700 flex gap-2">
+                <input type="text" id="chat-input" placeholder="Escribe aquí..." class="flex-1 text-sm bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-white rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-navy/50 transition-all" onkeypress="handleChatKey(event)">
+                <button onclick="sendMessage()" class="p-2 bg-navy text-white rounded-full hover:bg-navy-light transition-colors shadow-sm"><i data-lucide="send" class="w-4 h-4"></i></button>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col gap-3 items-end">
+            <button onclick="window.print()" class="bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200 p-3 rounded-full shadow-lg hover:bg-slate-100 dark:hover:bg-slate-600 transition-all duration-300 hidden md:flex items-center justify-center border border-slate-200 dark:border-slate-600" title="Imprimir / Guardar PDF">
+                <i data-lucide="printer" class="w-5 h-5"></i>
+            </button>
+            
+            <button onclick="toggleChat()" class="bg-navy hover:bg-gold text-white p-4 rounded-full shadow-xl transition-all duration-300 hover:scale-110 flex items-center justify-center group relative z-50">
+                <i data-lucide="message-circle" class="w-6 h-6 group-hover:hidden transition-all"></i>
+                <span class="hidden group-hover:block font-bold text-sm px-2 transition-all">Ayuda</span>
+                <span class="absolute top-0 right-0 w-3 h-3 bg-red-500 rounded-full border-2 border-white animate-pulse"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Header Principal -->
+    <header class="w-full max-w-7xl mb-6 bg-white dark:bg-slate-800 rounded-3xl shadow-lg border-t-8 border-navy overflow-hidden relative group transition-all duration-300 hover:shadow-2xl">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-green opacity-5 dark:opacity-10 rounded-full -mr-20 -mt-20 pointer-events-none transition-transform duration-700 group-hover:scale-110"></div>
+        <div class="absolute bottom-0 left-0 w-40 h-40 bg-navy opacity-5 dark:opacity-10 rounded-full -ml-10 -mb-10 pointer-events-none"></div>
+
+        <div class="p-6 md:p-10 flex flex-col md:flex-row justify-between items-center gap-6 relative z-10">
+            <div class="text-center md:text-left cursor-pointer group/title" onclick="goToHome()">
+                <div class="flex items-center justify-center md:justify-start gap-3 mb-2">
+                    <span class="px-3 py-1 bg-slate-100 dark:bg-slate-700 text-navy dark:text-sky-300 text-[10px] font-bold uppercase tracking-widest rounded-full border border-slate-200 dark:border-slate-600 group-hover/title:bg-navy group-hover/title:text-white transition-colors">Guía Oficial</span>
+                    <span class="text-slate-400 dark:text-slate-500 text-xs font-mono">v.2026</span>
+                </div>
+                <h1 class="text-3xl md:text-5xl font-bold text-navy dark:text-white mb-1 leading-tight group-hover/title:text-green transition-colors">
+                    Servicio Educativo <span class="text-green dark:text-emerald-400 group-hover/title:text-navy">VCSP</span>
+                </h1>
+                <p class="text-lg text-slate-500 dark:text-slate-400 font-light tracking-wide">Plataforma de Información Institucional</p>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <button onclick="toggleDarkMode()" class="p-3 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-yellow-400 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors shadow-sm ring-1 ring-slate-200 dark:ring-slate-600" title="Cambiar Tema">
+                    <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                </button>
+                <div class="flex -space-x-2 cursor-pointer" onclick="goToHome()">
+                    <div class="w-14 h-14 rounded-full bg-green border-4 border-white dark:border-slate-800 flex items-center justify-center text-white font-serif font-bold text-lg shadow-lg z-10 hover:scale-110 transition-transform hover:z-20">VC</div>
+                    <div class="w-14 h-14 rounded-full bg-navy border-4 border-white dark:border-slate-800 flex items-center justify-center text-white font-serif font-bold text-lg shadow-lg hover:scale-110 transition-transform hover:z-20">SP</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Layout Principal -->
+    <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Sidebar -->
+        <div class="lg:col-span-3 flex flex-col gap-6 no-print order-2 lg:order-1">
+            <!-- Navigation -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-md p-2 border border-slate-100 dark:border-slate-700 space-y-1 sticky top-6 max-h-[60vh] overflow-y-auto custom-scrollbar" id="nav-container"></div>
+
+            <!-- Checklist Widget -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-md border-l-4 border-green transition-all hover:shadow-lg">
+                <h3 class="font-bold text-slate-700 dark:text-white mb-3 flex items-center gap-2 text-sm">
+                    <i data-lucide="check-square" class="w-4 h-4 text-green"></i> Listo para 2026
+                </h3>
+                <div class="space-y-2 text-xs" id="checklist-container"></div>
+                <div class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-700">
+                    <div class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
+                        <div class="bg-green h-1.5 rounded-full transition-all duration-500" id="checklist-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calculator Widget -->
+            <div class="bg-gradient-to-br from-navy to-slate-900 rounded-3xl p-6 shadow-lg text-white relative overflow-hidden group">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-green opacity-20 rounded-full -mr-10 -mt-10 blur-xl group-hover:bg-gold transition-colors duration-700"></div>
+                <h3 class="font-bold text-lg mb-1 flex items-center gap-2 relative z-10"><i data-lucide="calculator" class="w-5 h-5 text-gold"></i> Grados 2026</h3>
+                <p class="text-xs text-slate-300 mb-4 relative z-10">Calcula el grado de tu hijo/a:</p>
+                <div class="relative z-10 space-y-3">
+                    <select id="birthYear" class="w-full p-2 rounded-lg bg-white/10 border border-white/20 text-white text-xs focus:outline-none focus:ring-2 focus:ring-gold option:text-black">
+                        <option value="" class="text-slate-800">Año de Nacimiento</option>
+                        <option value="2024" class="text-slate-800">2024 (2 años)</option>
+                        <option value="2023" class="text-slate-800">2023 (3 años)</option>
+                        <option value="2022" class="text-slate-800">2022 (4 años)</option>
+                        <option value="2021" class="text-slate-800">2021 (5 años)</option>
+                        <option value="2020" class="text-slate-800">2020 (1° Grado)</option>
+                        <option value="2019" class="text-slate-800">2019 (2° Grado)</option>
+                        <option value="2018" class="text-slate-800">2018 (3° Grado)</option>
+                        <option value="2017" class="text-slate-800">2017 (4° Grado)</option>
+                        <option value="2016" class="text-slate-800">2016 (5° Grado)</option>
+                        <option value="2015" class="text-slate-800">2015 (6° Grado)</option>
+                        <option value="2014" class="text-slate-800">2014 (7° Grado)</option>
+                        <option value="2013" class="text-slate-800">2013 (8° Grado)</option>
+                        <option value="2012" class="text-slate-800">2012 (9° Grado)</option>
+                        <option value="2011" class="text-slate-800">2011 (10° Grado)</option>
+                        <option value="2010" class="text-slate-800">2010 (11° IB)</option>
+                        <option value="2009" class="text-slate-800">2009 (12° IB)</option>
+                    </select>
+                    <button onclick="calculateGrade()" class="w-full py-2 bg-gold hover:bg-yellow-600 text-white font-bold rounded-lg text-xs transition-colors shadow-md">Calcular</button>
+                    <div id="calc-result" class="hidden mt-3 p-3 bg-white/10 rounded-lg border border-white/10 text-center animate-pulse">
+                        <strong class="block text-lg text-gold mt-1" id="result-grade">Kinder</strong>
+                        <span class="block text-[10px] text-slate-400" id="result-stage">Early Years</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="lg:col-span-9 order-1 lg:order-2">
+            <div id="content-display" class="bg-white dark:bg-slate-800 rounded-3xl shadow-xl min-h-[600px] overflow-hidden flex flex-col border border-slate-100 dark:border-slate-700 transition-all relative"></div>
+        </div>
+    </div>
+
+    <!-- Ticker de Aviso Legal -->
+    <div class="fixed bottom-0 left-0 w-full bg-navy text-white/90 text-xs py-3 px-4 z-30 flex items-center justify-center gap-3 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] no-print backdrop-blur-md bg-navy/95">
+        <i data-lucide="info" class="w-4 h-4 text-gold shrink-0"></i>
+        <div class="whitespace-nowrap overflow-hidden text-ellipsis max-w-6xl">
+            Elaborada por <span class="font-bold text-gold">Javier Trigoso</span> a partir del documento "Servicio Educativo 2026"
+        </div>
+    </div>
+
+    <!-- Script Lógica -->
+    <script>
+        // --- CONFIGURACIÓN Y DATOS ---
+        const sections = {
+            identity: { id: 'identity', title: "Identidad Institucional", icon: "users", theme: "navy", subtitle: "Comunidad de fe y Coeducación", description: "Nuestra esencia es la formación integral Cristocéntrica.", items: [
+                { id: 'id1', tags: ['Fe'], title: "¿Quiénes somos?", content: "Comunidad educativa católica. Antropología cristiana.", detail: "Buscamos la formación integral de la persona. Nuestra propuesta es 'Cristocéntrica', iluminando la inteligencia y fortaleciendo la voluntad.", icon: "heart" },
+                { id: 'id2', tags: ['Modelo'], title: "Modelo de Coeducación", content: "Propuesta unificada. Espacios diferenciados y comunes.", detail: "Potencia lo mejor de la educación diferenciada con la riqueza de la coeducación.", icon: "combine" },
+                { id: 'id3', tags: ['Gestión'], title: "Estructura Organizativa", content: "Dirección General por colegio y 3 Direcciones Transversales.", detail: "Garantiza unidad de criterios y estándares de calidad idénticos.", icon: "network" }
+            ]},
+            stages: { id: 'stages', title: "Trayectoria Escolar", icon: "bar-chart-3", theme: "green", subtitle: "Niveles Educativos por Edad", description: "Un camino formativo continuo.", items: [
+                { id: 'st1', tags: ['Inicial'], title: "Early Years", content: "First Steps - Kinder. Inmersión de inglés (80%).", detail: "Prioridad: desarrollo socioemocional y autonomía.", icon: "baby" },
+                { id: 'st2', tags: ['Primaria'], title: "Elementary School", content: "1° - 4° Grado. Lectoescritura sólida.", detail: "Adquisición de hábitos de estudio y virtudes.", icon: "pencil" },
+                { id: 'st3', tags: ['Secundaria'], title: "Middle School", content: "5° - 8° Grado. Pensamiento abstracto.", detail: "Transición a la adolescencia acompañada por tutores.", icon: "book-open" },
+                { id: 'st4', tags: ['IB'], title: "High School", content: "9° - 12° Grado. Programa del Diploma IB.", detail: "Pensamiento crítico superior y pre-universidad.", icon: "graduation-cap" }
+            ]},
+            academic: { id: 'academic', title: "Propuesta Académica", icon: "graduation-cap", theme: "navy", subtitle: "Excelencia y Bachillerato", description: "Currículo riguroso internacional.", items: [
+                { id: 'ac1', tags: ['IB'], title: "Enfoques de Aprendizaje", content: "5 habilidades clave IB (ATL).", detail: "Comunicación, Sociales, Autogestión, Investigación y Pensamiento.", icon: "brain-circuit" },
+                { id: 'ac2', tags: ['Evaluación'], title: "Sistema de Evaluación", content: "Formativa y Sumativa. Escalas Literal/Vigesimal.", detail: "Informes de progreso con conclusiones descriptivas.", icon: "clipboard-check" },
+                { id: 'ac3', tags: ['Cursos'], title: "Plan de Estudios", content: "Oficiales + Inglés + Talleres.", detail: "Matemáticas, Ciencias, Arte, Ed. Física, Religión e Inglés.", icon: "library" },
+                { id: 'ac4', tags: ['Normas'], title: "Promoción y Recuperación", content: "Requisitos para pasar de grado.", detail: "Promoción no automática. Condiciones claras sobre áreas desaprobadas.", icon: "trending-up" },
+                { id: 'ac5', tags: ['Notas'], title: "Tabla de Calificación", content: "Ver equivalencias AD-C vs IB 1-7.", detail: "High School usa escala IB (1-7) o Vigesimal (0-20).", icon: "table-2" }
+            ]},
+            uniforms: { id: 'uniforms', title: "Uniformes", icon: "shirt", theme: "green", subtitle: "Identidad y Convivencia", description: "El uso correcto del uniforme es símbolo de respeto.", isUniform: true, items: [
+                { id: 'un1', type: 'vc', title: "VC - Formal", desc: "Jumper/Falda escocesa, blusa blanca, medias verdes, chompa verde.", icon: "user" },
+                { id: 'un2', type: 'vc', title: "VC - Deporte", desc: "Polo colegio, short/buzo verde, zapatillas blancas.", icon: "activity" },
+                { id: 'un3', type: 'sp', title: "SP - Formal", desc: "Pantalón gris, camisa celeste, medias grises, chompa.", icon: "user" },
+                { id: 'un4', type: 'sp', title: "SP - Deporte", desc: "Polo colegio, short/buzo azul, zapatillas blancas.", icon: "activity" }
+            ]},
+            formation: { id: 'formation', title: "Formación Integral", icon: "smile", theme: "navy", subtitle: "Bienestar y Tutoría", description: "Soporte socioemocional y convivencia.", items: [
+                { id: 'fo1', tags: ['Tutoría'], title: "Plan Personal (PPE)", content: "Entrevistas para metas integrales.", detail: "Seguimiento personalizado académico, personal y espiritual.", icon: "user-check" },
+                { id: 'fo2', tags: ['Psicología'], title: "Dpto. Psicopedagógico", content: "Soporte emocional y Vocacional.", detail: "Evaluaciones preventivas y adaptaciones curriculares.", icon: "puzzle" },
+                { id: 'fo3', tags: ['Normas'], title: "Convivencia", content: "Disciplina positiva y asistencia.", detail: "Protocolo estricto para tardanzas e inasistencias.", icon: "shield-check" }
+            ]},
+            life: { id: 'life', title: "Vida Estudiantil", icon: "trophy", theme: "green", subtitle: "Arte y Deportes", description: "Desarrollo de talentos.", items: [
+                { id: 'li1', tags: ['Arte'], title: "Culturales", content: "Orquesta, Coro, Bandas, Danza.", detail: "Presentaciones internas y externas (ADCA).", icon: "music" },
+                { id: 'li2', tags: ['Deporte'], title: "Deportes (ADECOPA)", content: "Selecciones oficiales competitivas.", detail: "Fútbol, Básquet, Vóley, Atletismo.", icon: "medal" },
+                { id: 'li3', tags: ['Liderazgo'], title: "Consejos Estudiantiles", content: "Participación activa y Prefects.", detail: "Líderes organizan actividades y promueven espíritu escolar.", icon: "megaphone" }
+            ]},
+            spiritual: { id: 'spiritual', title: "Espiritualidad", icon: "sun", theme: "navy", subtitle: "Fe en Acción", description: "Vivencia de la fe católica.", items: [
+                { id: 'sp1', tags: ['Sacramentos'], title: "Sacramentos", content: "Primera Comunión (4°) y Confirmación (10°/11°).", detail: "Preparación integrada en horario escolar.", icon: "church" },
+                { id: 'sp2', tags: ['Retiros'], title: "Retiros Anuales", content: "Espacios de encuentro obligatorios.", detail: "Desconectar para conectar con Dios.", icon: "mountain" },
+                { id: 'sp3', tags: ['Servicio'], title: "Faith in Action", content: "Apostolado y ayuda social.", detail: "Sensibilización ante la realidad social.", icon: "heart-handshake" }
+            ]},
+            calendar: { id: 'calendar', title: "Calendario 2026", icon: "calendar-days", theme: "green", subtitle: "Cronograma Escolar", description: "Fechas clave del año.", isTimeline: true, items: [
+                { id: 'cal1', type: 'event', date: 'Marzo', title: "Inicio de Clases", desc: "100% presencial.", icon: "play" },
+                { id: 'cal3', type: 'break', date: 'Mayo', title: "Vacaciones Mayo", desc: "Semana de descanso.", icon: "coffee" },
+                { id: 'cal5', type: 'break', date: 'Jul-Ago', title: "Vacaciones Medio Año", desc: "Fiestas Patrias.", icon: "sun" },
+                { id: 'cal7', type: 'break', date: 'Octubre', title: "Vacaciones Octubre", desc: "Semana de receso.", icon: "coffee" },
+                { id: 'cal9', type: 'event', date: 'Diciembre', title: "Clausura", desc: "Fin del año.", icon: "check-circle" }
+            ]},
+            logistics: { id: 'logistics', title: "Logística", icon: "map-pin", theme: "navy", subtitle: "Directorio y Datos", description: "Información esencial.", isDirectory: true, items: [
+                { id: 'lo1', title: "Horarios", desc: "7:45 am - 3:30 pm.", icon: "clock" },
+                { id: 'lo2', title: "Ubicación", desc: "Calle Hurón 405-409, La Molina.", icon: "map", link: "https://maps.app.goo.gl/1zYZw8Z3zoe1Hwey5" },
+                { id: 'lo3', title: "Teléfono", desc: "614 - 9500", icon: "phone" },
+                { id: 'lo4', title: "Correo", desc: "recepcion@vc-sp.edu.pe", icon: "mail" }
+            ]},
+            resources: { id: 'resources', title: "Recursos", icon: "folder-open", theme: "green", subtitle: "Descargas", description: "Documentos útiles.", isResource: true, glossary: [
+                { term: "IB", def: "Bachillerato Internacional." }, { term: "ADECOPA", def: "Asociación de colegios amigos." }
+            ], downloads: [
+                { title: "Manual Convivencia", type: "PDF", size: "2MB" },
+                { title: "Lista Útiles", type: "PDF", size: "1MB" }
+            ]},
+            faq: { id: 'faq', title: "FAQ", icon: "help-circle", theme: "navy", subtitle: "Ayuda", description: "Preguntas frecuentes.", isFaq: true, items: [
+                { title: "¿Asistencia obligatoria?", content: "Sí, es requerida para promoción." },
+                { title: "¿Uniforme?", content: "Proveedores autorizados listados en web." }
+            ]}
+        };
+
+        const checkListItems = [
+            { id: "cl1", text: "Actualizar datos (SieWeb)" },
+            { id: "cl2", text: "Leer Manual Convivencia" },
+            { id: "cl3", text: "Pago de Matrícula" },
+            { id: "cl4", text: "Compra de Uniforme" },
+            { id: "cl5", text: "Compra de Útiles" }
+        ];
+
+        let state = { activeSection: 'home', bookmarks: new Set(), visited: new Set(), checks: new Set() };
+
+        // --- CORE ---
+        function init() {
+            if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+            loadState(); // Load checks AND bookmarks
+            renderNav();
+            renderChecklist();
+            renderHome();
+            lucide.createIcons();
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-x-60', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-x-60', 'opacity-0'), 2500);
+        }
+
+        // --- STATE MANAGEMENT ---
+        function loadState() {
+            const storedChecks = localStorage.getItem('vcsp-checks');
+            if(storedChecks) state.checks = new Set(JSON.parse(storedChecks));
+            
+            const storedBookmarks = localStorage.getItem('vcsp-bookmarks');
+            if(storedBookmarks) state.bookmarks = new Set(JSON.parse(storedBookmarks));
+        }
+
+        function saveBookmarks() {
+            localStorage.setItem('vcsp-bookmarks', JSON.stringify(Array.from(state.bookmarks)));
+        }
+
+        // --- NAVIGATION ---
+        function goToHome() { state.activeSection = 'home'; renderNav(); renderHome(); }
+        function goToFavorites() { state.activeSection = 'favorites'; renderNav(); renderFavorites(); }
+        function goToSection(id) { 
+            state.activeSection = id; 
+            if(!state.visited.has(id)) { state.visited.add(id); }
+            renderNav(); 
+            renderContent(id); 
+        }
+
+        // --- CHATBOT ---
+        function toggleChat() {
+            const chatWindow = document.getElementById('chat-window');
+            chatWindow.classList.toggle('hidden');
+            if(!chatWindow.classList.contains('hidden')) {
+                document.getElementById('chat-input').focus();
+            }
+        }
+
+        function sendQuickMsg(text) {
+            document.getElementById('chat-input').value = text;
+            sendMessage();
+        }
+
+        function handleChatKey(e) { if(e.key === 'Enter') sendMessage(); }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            addChatBubble(text, 'user');
+            input.value = '';
+
+            setTimeout(() => {
+                let response = "No entendí tu pregunta. Intenta con 'horario', 'uniforme' o 'pagos'.";
+                const lower = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // Normalize accents
+                
+                if(lower.includes('hola') || lower.includes('buenos')) response = "¡Hola! ¿En qué puedo ayudarte con el año escolar 2026?";
+                else if(lower.includes('horario') || lower.includes('hora') || lower.includes('entrada') || lower.includes('salida')) response = "El ingreso es de 7:45 a 8:00 am. La salida es escalonada entre 12:00 y 3:30 pm.";
+                else if(lower.includes('uniforme') || lower.includes('ropa') || lower.includes('buzo')) response = "Revisa la sección 'Uniformes' para ver los modelos formales y deportivos de Villa Caritas y San Pedro.";
+                else if(lower.includes('pago') || lower.includes('pension') || lower.includes('mensualidad') || lower.includes('matricula')) response = "El año incluye Cuota de Ingreso, Matrícula anual y Pensiones (9 o 10 cuotas).";
+                else if(lower.includes('ubicacion') || lower.includes('direccion') || lower.includes('donde')) response = "Estamos en Calle Hurón 405-409, Rinconada del Lago, La Molina.";
+                else if(lower.includes('utiles') || lower.includes('libro')) response = "La lista de útiles estará disponible en la sección de Recursos.";
+
+                addChatBubble(response, 'bot');
+            }, 600);
+        }
+
+        function addChatBubble(text, sender) {
+            const container = document.getElementById('chat-messages');
+            const bubble = document.createElement('div');
+            bubble.className = `chat-bubble chat-${sender}`;
+            bubble.innerText = text;
+            container.appendChild(bubble);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- CHECKLIST ---
+        function toggleCheck(id) {
+            if(state.checks.has(id)) state.checks.delete(id);
+            else state.checks.add(id);
+            
+            localStorage.setItem('vcsp-checks', JSON.stringify(Array.from(state.checks)));
+            renderChecklist();
+            if(state.checks.size === checkListItems.length) {
+                triggerConfetti();
+                showToast("¡Todo listo para 2026!");
+            }
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = checkListItems.map(item => {
+                const checked = state.checks.has(item.id);
+                return `
+                    <div onclick="toggleCheck('${item.id}')" class="flex items-center gap-2 cursor-pointer group p-1.5 rounded hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                        <div class="w-4 h-4 rounded border flex items-center justify-center transition-colors ${checked ? 'bg-green border-green' : 'border-slate-300 dark:border-slate-500'}">
+                            ${checked ? '<i data-lucide="check" class="w-3 h-3 text-white"></i>' : ''}
+                        </div>
+                        <span class="${checked ? 'line-through text-slate-400' : 'text-slate-600 dark:text-slate-300'} transition-all">${item.text}</span>
+                    </div>
+                `;
+            }).join('');
+            
+            const pct = (state.checks.size / checkListItems.length) * 100;
+            document.getElementById('checklist-progress').style.width = `${pct}%`;
+            lucide.createIcons();
+        }
+
+        // --- CALCULATOR ---
+        function calculateGrade() {
+            const year = parseInt(document.getElementById('birthYear').value);
+            if(!year) return;
+            const age = 2026 - year;
+            let grade = age <= 5 ? "Early Years" : age <= 11 ? (age-5)+"° Grado" : (age-5)+"° Grado";
+            let stage = age <= 5 ? "Inicial" : age <= 16 ? "Escolar" : "Promoción";
+            if(age === 17) { grade = "12° Grado"; stage = "Promoción"; }
+            
+            document.getElementById('result-grade').innerText = grade;
+            document.getElementById('result-stage').innerText = stage;
+            document.getElementById('calc-result').classList.remove('hidden');
+        }
+
+        // --- BOOKMARKS ---
+        function toggleBookmark(e, id) {
+            e.stopPropagation();
+            state.bookmarks.has(id) ? state.bookmarks.delete(id) : state.bookmarks.add(id);
+            saveBookmarks(); // Persist
+            showToast(state.bookmarks.has(id) ? "Guardado en favoritos" : "Eliminado de favoritos");
+            if(state.activeSection === 'favorites') renderFavorites();
+            else {
+                // Re-render only the button to avoid full refresh flicker
+                const btn = e.currentTarget;
+                const isFav = state.bookmarks.has(id);
+                btn.className = `absolute top-4 right-4 z-20 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors ${isFav ? 'text-red-500 fill-current' : 'text-slate-300'}`;
+                btn.innerHTML = `<i data-lucide="heart" class="w-5 h-5 ${isFav ? 'fill-current' : ''}"></i>`;
+                lucide.createIcons();
+            }
+        }
+
+        function copyToClipboard(e, text) {
+            e.stopPropagation();
+            navigator.clipboard.writeText(text).then(() => showToast("Texto copiado"));
+        }
+
+        function triggerConfetti() {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        }
+
+        // --- RENDERING HELPERS ---
+        function renderNav() {
+            const c = document.getElementById('nav-container'); c.innerHTML = '';
+            c.innerHTML += navBtn('home', 'Inicio', 'layout-dashboard', state.activeSection === 'home');
+            Object.values(sections).forEach(s => c.innerHTML += navBtn(s.id, s.title, s.icon, state.activeSection === s.id, s.theme));
+            c.innerHTML += `<div class="h-px bg-slate-100 dark:bg-slate-700 my-2"></div>` + navBtn('favorites', 'Mis Guardados', 'heart', state.activeSection === 'favorites', 'red');
+            lucide.createIcons();
+        }
+
+        function navBtn(id, title, icon, active, theme) {
+            const color = active ? (id==='home' ? 'text-navy dark:text-sky-400' : theme==='red'?'text-red-500':'text-navy dark:text-sky-400') : 'text-slate-500 dark:text-slate-400';
+            const bg = active ? 'bg-slate-100 dark:bg-slate-700/50 border-current' : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-700/30';
+            return `<button onclick="${id==='home'?'goToHome()':id==='favorites'?'goToFavorites()':`goToSection('${id}')`}" class="w-full p-2.5 rounded-xl flex items-center gap-3 transition-all border-l-4 ${bg} ${color}"><i data-lucide="${icon}" class="w-4 h-4"></i><span class="font-medium text-sm">${title}</span></button>`;
+        }
+
+        function renderHome() {
+            document.getElementById('content-display').innerHTML = `
+                <div class="p-8 md:p-12 flex flex-col items-center justify-center min-h-[600px] fade-in text-center bg-white dark:bg-slate-800">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl mb-12">${renderStat('4','Etapas')}${renderStat('IB','Programa')}${renderStat('100%','Presencial')}${renderStat('2','Colegios')}</div>
+                    <h2 class="text-3xl font-serif font-bold text-navy dark:text-white mb-4">Portal Educativo 2026</h2>
+                    <p class="text-lg text-slate-500 dark:text-slate-400 mb-8">Información oficial actualizada para familias.</p>
+                    <div class="flex gap-4"><button onclick="goToSection('calendar')" class="px-6 py-3 bg-gold text-white rounded-xl shadow-lg font-bold hover:scale-105 transition-transform">Ver Calendario</button><button onclick="goToSection('resources')" class="px-6 py-3 border border-slate-200 dark:border-slate-600 dark:text-white rounded-xl font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">Recursos</button></div>
+                </div>`;
+        }
+        function renderStat(v,l){return `<div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-600"><span class="text-3xl font-bold text-gold">${v}</span><br><span class="text-xs font-bold text-slate-400 uppercase">${l}</span></div>`}
+
+        function renderContent(id) {
+            const d = sections[id];
+            const color = d.theme === 'navy' ? '#002855' : '#0C6464';
+            let html = `<div class="p-8 md:p-10 text-white fade-in relative overflow-hidden" style="background:${color}"><div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 30px 30px;"></div><div class="relative z-10"><h2 class="text-3xl serif font-bold">${d.title}</h2><h3 class="text-lg text-gold">${d.subtitle}</h3></div></div><div class="p-6 bg-slate-50 dark:bg-slate-900/50 flex-1 overflow-y-auto">`;
+            
+            if(d.isTimeline) html += `<div class="max-w-2xl mx-auto border-l-2 border-slate-200 dark:border-slate-700 ml-4 space-y-6 pl-6 pt-4">${d.items.map(i=>`<div class="relative group"><div class="absolute -left-[31px] w-4 h-4 rounded-full bg-${d.theme} border-4 border-white dark:border-slate-800 transition-transform group-hover:scale-125"></div><div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md transition-shadow"><span class="text-xs font-bold text-gold block mb-1">${i.date}</span><h4 class="font-bold dark:text-white text-lg">${i.title}</h4><p class="text-sm text-slate-500 dark:text-slate-400 mt-1">${i.desc}</p></div></div>`).join('')}</div>`;
+            else if(d.isUniform) html += `<div class="grid md:grid-cols-2 gap-6">${d.items.map(i=>`<div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all group"><div class="h-2 w-full ${i.type==='vc'?'bg-green':'bg-navy'}"></div><div class="p-6 flex items-start gap-4"><div class="p-3 bg-slate-50 dark:bg-slate-700 rounded-full"><i data-lucide="${i.icon}" class="w-6 h-6 text-slate-400 group-hover:text-${i.type==='vc'?'green':'navy'} transition-colors"></i></div><div><h4 class="font-bold text-lg dark:text-white mb-2">${i.title}</h4><p class="text-sm text-slate-500 dark:text-slate-400">${i.desc}</p></div></div></div>`).join('')}</div>`;
+            else if(d.isDirectory) html += `<div class="grid gap-4 max-w-2xl mx-auto">${d.items.map(i=>`<div class="flex items-center gap-4 p-4 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm ${i.link?'cursor-pointer hover:scale-[1.02] hover:shadow-md transition-all':''}" ${i.link?`onclick="window.open('${i.link}')"`:''}><div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-navy dark:text-sky-400"><i data-lucide="${i.icon}" class="w-6 h-6"></i></div><div><h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">${i.title}</h4><p class="font-bold text-lg text-slate-800 dark:text-white">${i.desc}</p></div>${i.link?'<i data-lucide="external-link" class="ml-auto w-4 h-4 text-slate-300"></i>':''}</div>`).join('')}</div>`;
+            else if(d.isResource) html += `<div class="grid md:grid-cols-2 gap-8"><div><h3 class="font-bold mb-4 dark:text-white flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Descargas</h3>${d.downloads.map(x=>`<div class="flex justify-between items-center p-4 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm mb-3 hover:border-gold transition-colors cursor-pointer group"><div class="flex gap-3 items-center"><div class="p-2 bg-slate-50 dark:bg-slate-700 rounded-lg group-hover:bg-gold group-hover:text-white transition-colors"><i data-lucide="file-text" class="w-4 h-4"></i></div><span class="dark:text-white font-bold text-sm">${x.title}</span></div><span class="text-xs text-slate-400 bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded">${x.size}</span></div>`).join('')}</div><div><h3 class="font-bold mb-4 dark:text-white flex items-center gap-2"><i data-lucide="book" class="w-4 h-4"></i> Glosario</h3>${d.glossary.map(x=>`<div class="mb-3 p-4 bg-white dark:bg-slate-800 rounded-xl border-l-4 border-green shadow-sm"><strong class="text-green dark:text-emerald-400 block text-sm mb-1">${x.term}</strong><span class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${x.def}</span></div>`).join('')}</div></div>`;
+            else if(d.isFaq) html += `<div class="max-w-3xl mx-auto space-y-4">${d.items.map(i=>`<details class="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm group overflow-hidden"><summary class="p-5 font-bold cursor-pointer dark:text-white flex justify-between items-center hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">${i.title}<i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180"></i></summary><div class="px-5 pb-5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-50 dark:border-slate-700 pt-4 bg-slate-50/50 dark:bg-slate-900/20">${i.content}</div></details>`).join('')}</div>`;
+            else html += `<div class="grid md:grid-cols-2 gap-6 pb-20">${d.items.map(i=>renderCard(i,d.theme)).join('')}</div>`;
+            
+            html += `</div>`;
+            document.getElementById('content-display').innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function renderCard(i, t) {
+            const c = t==='navy'?'text-navy dark:text-sky-400':'text-green dark:text-emerald-400';
+            const safe = JSON.stringify(i).replace(/"/g,'&quot;');
+            const fav = state.bookmarks.has(i.id);
+            return `<div onclick="openModal(this)" data-item="${safe}" data-color="${t==='navy'?'#002855':'#0C6464'}" class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer relative group border border-slate-100 dark:border-slate-700 flex flex-col h-full"><button onclick="toggleBookmark(event,'${i.id}')" class="absolute top-4 right-4 z-20 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors ${fav?'text-red-500 fill-current':'text-slate-300'}"><i data-lucide="heart" class="w-5 h-5 ${fav?'fill-current':''}"></i></button><div class="flex items-start gap-4 mb-4"><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-700 ${c} shadow-sm"><i data-lucide="${i.icon}" class="w-6 h-6"></i></div><div><h4 class="font-bold text-lg dark:text-white mb-2 serif leading-tight">${i.title}</h4><p class="text-slate-600 dark:text-slate-400 text-sm line-clamp-2 leading-relaxed">${i.content}</p></div></div><div class="mt-auto pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center"><span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest group-hover:text-gold transition-colors">Ver detalle &rarr;</span><button onclick="copyToClipboard(event,'${i.title}: ${i.content}')" class="text-slate-300 hover:text-gold transition-colors" title="Copiar"><i data-lucide="copy" class="w-4 h-4"></i></button></div></div>`;
+        }
+
+        function renderFavorites() {
+            let saved = [];
+            Object.values(sections).forEach(s=>{if(s.items)s.items.forEach(i=>{if(state.bookmarks.has(i.id))saved.push({...i,theme:s.theme})})});
+            const c = document.getElementById('content-display');
+            if(saved.length===0) c.innerHTML=`<div class="p-12 text-center text-slate-400 flex flex-col items-center justify-center h-full"><i data-lucide="heart-off" class="w-16 h-16 mb-4 opacity-20"></i><p>Aún no tienes elementos guardados.</p></div>`;
+            else c.innerHTML=`<div class="p-8 bg-red-50 dark:bg-red-900/20 border-b border-red-100 dark:border-red-900"><h2 class="text-3xl serif font-bold text-red-700 dark:text-red-400">Mis Guardados</h2></div><div class="p-8 grid md:grid-cols-2 gap-6 bg-slate-50 dark:bg-slate-900">${saved.map(i=>renderCard(i,i.theme)).join('')}</div>`;
+            lucide.createIcons();
+        }
+
+        function openModal(el) {
+            const i = JSON.parse(el.dataset.item);
+            const c = el.dataset.color;
+            document.getElementById('modal-content').innerHTML = `<div class="relative"><div class="p-8 text-white relative overflow-hidden" style="background:${c}"><div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 30px 30px;"></div><button onclick="closeModal(event)" class="absolute top-4 right-4 p-2 bg-white/20 rounded-full hover:bg-white/30 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button><div class="flex items-center gap-4 relative z-10"><div class="p-3 bg-white/20 rounded-xl backdrop-blur-sm"><i data-lucide="${i.icon}" class="w-8 h-8"></i></div><h3 class="text-3xl serif font-bold">${i.title}</h3></div></div><div class="p-8 bg-white dark:bg-slate-800"><div class="bg-slate-50 dark:bg-slate-700/50 p-6 rounded-xl border border-slate-100 dark:border-slate-700 mb-6 shadow-inner"><h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Detalle Completo</h4><p class="text-slate-700 dark:text-slate-300 text-lg leading-relaxed">${i.detail}</p></div><div class="flex justify-end"><button onclick="closeModal(event)" class="px-6 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 rounded-lg font-bold transition-colors">Cerrar</button></div></div></div>`;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            document.getElementById('modal-overlay').classList.remove('opacity-0');
+            setTimeout(()=> {document.getElementById('modal-content').classList.remove('scale-95','opacity-0'); document.getElementById('modal-content').classList.add('scale-100','opacity-100')},10);
+            lucide.createIcons();
+        }
+
+        function closeModal(e) {
+            if(e) e.stopPropagation();
+            document.getElementById('modal-content').classList.remove('scale-100','opacity-100');
+            document.getElementById('modal-content').classList.add('scale-95','opacity-0');
+            document.getElementById('modal-overlay').classList.add('opacity-0');
+            setTimeout(()=> {
+                document.getElementById('modal-overlay').classList.add('hidden');
+            }, 300);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
